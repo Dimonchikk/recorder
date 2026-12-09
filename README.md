@@ -4,19 +4,20 @@
 
 # RPA Recorder
 
-**Запиши, як людина працює, — потім автоматизуй.**<br>
-Кліки мишею, назва активного вікна і скрін на кожен клік — в одному маленькому exe.<br>
-Клавіатура не записується: паролі й листування нікуди не потрапляють.
+**Як людина працює → готовий сценарій для автоматизації.**<br>
+Кліки мишею, назва активного вікна і скрін на кожен клік — у зручний JSON і PNG.<br>
+Один маленький exe: без встановлення, без PowerShell і без зайвих файлів.<br>
+Клавіатура не записується — паролі й листування нікуди не потрапляють.
 
 [![Build](https://img.shields.io/github/actions/workflow/status/Dimonchikk/recorder/build.yml?branch=main&label=Build&logo=github)](https://github.com/Dimonchikk/recorder/actions/workflows/build.yml)
-[![Release](https://img.shields.io/github/v/release/Dimonchikk/recorder?label=Release&color=0b7dda)](https://github.com/Dimonchikk/recorder/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/Dimonchikk/recorder/total?label=Downloads&color=ff3b30)](https://github.com/Dimonchikk/recorder/releases)
-![Windows](https://img.shields.io/badge/Windows-10%2F11-0078d4?logo=windows)
-![.NET Framework](https://img.shields.io/badge/.NET%20Framework-4.x-512bd4?logo=dotnet)
-![C#](https://img.shields.io/badge/C%23-5-239120)
-![Size](https://img.shields.io/badge/exe-~50%20KB-555)
+[![Release](https://img.shields.io/github/v/release/Dimonchikk/recorder?label=Release&color=4c1)](https://github.com/Dimonchikk/recorder/releases/latest)
+[![License](https://img.shields.io/badge/License-MIT-2ea44f)](LICENSE)
+[![Завантажень](https://img.shields.io/github/downloads/Dimonchikk/recorder/total?label=%D0%97%D0%B0%D0%B2%D0%B0%D0%BD%D1%82%D0%B0%D0%B6%D0%B5%D0%BD%D1%8C&color=2ea44f)](https://github.com/Dimonchikk/recorder/releases)
+![Windows](https://img.shields.io/badge/Windows-10%2F11-0078d4)
+![C# .NET Framework](https://img.shields.io/badge/C%23-.NET%20Framework%204-512bd4?logo=dotnet)
+![Розмір](https://img.shields.io/badge/%D0%A0%D0%BE%D0%B7%D0%BC%D1%96%D1%80-~50%20KB-ff3b30)
 
-### [⬇️ Завантажити останній реліз](https://github.com/Dimonchikk/recorder/releases/latest) · [Як користуватися](#-як-користуватися) · [Збирання](#-збирання-й-реліз) · [Сайт](https://dimonchikk.github.io/recorder/) · [Зміни](CHANGES.md)
+### [⬇️ Завантажити останній реліз](https://github.com/Dimonchikk/recorder/releases/latest) · [Встановлення](#-встановлення) · [Можливості](#-можливості) · [Збірка](#%EF%B8%8F-збірка-й-реліз) · [Сайт](https://dimonchikk.github.io/recorder/)
 
 </div>
 
@@ -35,7 +36,7 @@
 | 🚀 **Автозапуск** | вмикається сам при першому запуску; якщо exe перемістили — тихо пропускається |
 | 🗑️ **Видалення в один клік** | прибирає exe й автозапуск, записи зі скрінами залишаються |
 
-## 🚀 Як користуватися
+## 🚀 Встановлення
 
 1. **Завантаж** `Recorder.exe` з [останнього релізу](https://github.com/Dimonchikk/recorder/releases/latest) і поклади в постійну папку, наприклад `Документи\Recorder`.
 2. **Запусти** один раз — увімкнеться автозапуск і відкриється вікно «Запис дій».
@@ -74,7 +75,7 @@ record_20261209_181500\
 Видаляється лише `Recorder.exe` і автозапуск. Папки `record_…` зі скрінами залишаються.
 Вимкнути **тільки** автозапуск: <kbd>Win</kbd>+<kbd>R</kbd> → `shell:startup` → видали `recorder_autostart.vbs`.
 
-## 🛠️ Збирання й реліз
+## 🛠️ Збірка й реліз
 
 **Локально на Windows** — нічого ставити не треба, компілятор є в .NET Framework:
 
@@ -101,8 +102,14 @@ assets/recorder.ico      іконка (вшивається в exe)
 docs/                    сайт (GitHub Pages)
 build.bat                локальна збірка
 CHANGES.md               історія змін
+LICENSE                  MIT
 powershell/              стара версія на PowerShell
 ```
+
+
+## 📄 Ліцензія
+
+[MIT](LICENSE) © 2026 Dmytro Brychnik
 
 <div align="center">
 <sub>Зроблено для автоматизації рутини · <a href="https://dimonchikk.github.io/recorder/">dimonchikk.github.io/recorder</a></sub>

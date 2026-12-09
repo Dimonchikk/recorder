@@ -6,6 +6,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
@@ -17,8 +18,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Recorder")]
 [assembly: AssemblyProduct("RPA Recorder")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyFileVersion("1.0.1.0")]
 
 static class Win
 {
@@ -87,14 +88,23 @@ class RecorderApp
     }
 
     // Автозапуск при вмиканні Windows: файл у папці "Автозавантаження" (shell:startup).
+    static string AutostartPath()
+    {
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "recorder_autostart.vbs");
+    }
+
+    // Якщо exe перемістили або видалили, автозапуск мовчки нічого не робить (без помилки).
     void EnsureAutostart()
     {
         try
         {
-            string startup = Environment.GetFolderPath(Environment.SpecialFolder.Startup);
-            string vbs = Path.Combine(startup, "recorder_autostart.vbs");
+            string vbs = AutostartPath();
             string exe = Application.ExecutablePath;
-            string content = "CreateObject(\"WScript.Shell\").Run \"\"\"" + exe + "\"\" --autostart\",1,False\r\n";
+            string content =
+                "p = \"" + exe + "\"\r\n" +
+                "If CreateObject(\"Scripting.FileSystemObject\").FileExists(p) Then\r\n" +
+                "  CreateObject(\"WScript.Shell\").Run \"\"\"\" & p & \"\"\" --autostart\", 1, False\r\n" +
+                "End If\r\n";
             if (!File.Exists(vbs) || File.ReadAllText(vbs) != content)
                 File.WriteAllText(vbs, content, Encoding.Unicode);
         }
@@ -105,7 +115,7 @@ class RecorderApp
     {
         form = new Form();
         form.Text = "Запис дій";
-        form.ClientSize = new Size(424, 191);
+        form.ClientSize = new Size(424, 215);
         form.StartPosition = FormStartPosition.CenterScreen;
         form.FormBorderStyle = FormBorderStyle.FixedDialog;
         form.MaximizeBox = false;
@@ -131,6 +141,13 @@ class RecorderApp
         btn.Click += (s, e) => StartRecording();
         form.Controls.Add(btn);
         form.AcceptButton = btn;
+
+        var uninstall = new LinkLabel();
+        uninstall.Text = "Видалити програму";
+        uninstall.AutoSize = true;
+        uninstall.Location = new Point(15, 190);
+        uninstall.LinkClicked += (s, e) => Uninstall();
+        form.Controls.Add(uninstall);
 
         // примусово виводити вікно наперед кілька разів (для старту Windows)
         showTimer = new System.Windows.Forms.Timer();
@@ -162,6 +179,8 @@ class RecorderApp
         notify.Text = "Запис дій іде (кліки + скріни)";
         var menu = new ContextMenuStrip();
         menu.Items.Add("Зупинити запис", null, (s, e) => StopRec());
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add("Видалити програму", null, (s, e) => Uninstall());
         notify.ContextMenuStrip = menu;
         notify.DoubleClick += (s, e) => StopRec();
         notify.Visible = true;
@@ -209,6 +228,37 @@ class RecorderApp
         if (log != null) WriteEvent(new List<KeyValuePair<string, object>> { Kv("type", "session_end") });
         if (notify != null) { notify.Visible = false; notify.Dispose(); }
         form.Close();
+    }
+
+    // Видаляє лише програму (exe + автозапуск). Папки record_... зі скрінами залишаються.
+    void Uninstall()
+    {
+        var answer = MessageBox.Show(form,
+            "Видалити програму?" + Environment.NewLine + Environment.NewLine +
+            "Буде видалено Recorder.exe і вимкнено автозапуск." + Environment.NewLine +
+            "Записи (папки record_... зі скрінами) залишаться на місці.",
+            "Видалити рекордер", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+        if (answer != DialogResult.Yes) return;
+
+        try { string vbs = AutostartPath(); if (File.Exists(vbs)) File.Delete(vbs); } catch { }
+
+        // exe не може видалити сам себе, поки працює: прибираємо його через 2 секунди після виходу
+        try
+        {
+            var psi = new ProcessStartInfo("cmd.exe",
+                "/c ping 127.0.0.1 -n 3 > nul & del /f /q \"" + Application.ExecutablePath + "\"");
+            psi.CreateNoWindow = true;
+            psi.UseShellExecute = false;
+            psi.WindowStyle = ProcessWindowStyle.Hidden;
+            Process.Start(psi);
+        }
+        catch { }
+
+        MessageBox.Show(form,
+            "Програму видалено. Записи залишились у папці:" + Environment.NewLine + here,
+            "Видалити рекордер", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+        if (log != null) StopRec(); else { stopped = true; form.Close(); }
     }
 
     static bool IsDown(int vk) { return (Win.GetAsyncKeyState(vk) & 0x8000) != 0; }

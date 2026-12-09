@@ -1,5 +1,7 @@
 # RPA-рекордер дій (Windows)
 
+Сайт: https://dimonchikk.github.io/recorder/ · Зміни: [CHANGES.md](CHANGES.md)
+
 Один файл: **Recorder.exe**. Без PowerShell, .bat і .vbs.
 Працює на будь-якій Windows 10/11 (використовує вбудований .NET Framework 4.x).
 
@@ -33,9 +35,12 @@
 ## Вимкнути лише автозапуск
 `Win+R` → `shell:startup` → видали `recorder_autostart.vbs`
 
-## Збірка
-- **GitHub Actions**: кожен push у `main` збирає exe (вкладка Actions → артефакт `Recorder`).
-  Тег `v*` (наприклад `v1.0.0`) створює реліз із `Recorder.exe`.
-- **Локально на Windows**: запусти `build.bat` → `dist\Recorder.exe`.
+## Збірка й реліз
+- Кожен push у `main` збирає exe (Actions → артефакт `Recorder`).
+- Новий реліз: підніми `VERSION` у `src/Recorder.cs`, додай розділ у `CHANGES.md`, потім
+  Actions → **Build & Draft Release** → **Run workflow** → версія (напр. `1.2.0`).
+  Workflow перевірить версію, збере exe і створить **чернетку** релізу — лишається натиснути **Publish release**.
+- Після публікації `telegram.yml` шле пост у Telegram (секрети `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`; без них крок пропускається).
+- Локально на Windows: `build.bat` → `dist\Recorder.exe`.
 
 Код: `src/Recorder.cs`. Стара версія на PowerShell лежить у `powershell/`.

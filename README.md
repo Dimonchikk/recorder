@@ -1,46 +1,109 @@
-# RPA-рекордер дій (Windows)
+<div align="center">
 
-Сайт: https://dimonchikk.github.io/recorder/ · Зміни: [CHANGES.md](CHANGES.md)
+<img src="assets/icon-256.png" width="128" alt="RPA Recorder">
 
-Один файл: **Recorder.exe**. Без PowerShell, .bat і .vbs.
-Працює на будь-якій Windows 10/11 (використовує вбудований .NET Framework 4.x).
+# RPA Recorder
 
-## Як користуватися
-1. Поклади `Recorder.exe` у будь-яку папку, де можна писати файли (наприклад, `Документи\Recorder`).
-2. Запусти його один раз: він сам вмикає автозапуск при вмиканні Windows і відкриває вікно «Запис дій».
-3. Хочеш писати — тиснеш «Почати запис». Не хочеш — закриваєш вікно хрестиком.
-4. Поки запис іде, у треї (стрілочка біля годинника) висить іконка.
+**Запиши, як людина працює, — потім автоматизуй.**<br>
+Кліки мишею, назва активного вікна і скрін на кожен клік — в одному маленькому exe.<br>
+Клавіатура не записується: паролі й листування нікуди не потрапляють.
+
+[![Build](https://img.shields.io/github/actions/workflow/status/Dimonchikk/recorder/build.yml?branch=main&label=Build&logo=github)](https://github.com/Dimonchikk/recorder/actions/workflows/build.yml)
+[![Release](https://img.shields.io/github/v/release/Dimonchikk/recorder?label=Release&color=0b7dda)](https://github.com/Dimonchikk/recorder/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/Dimonchikk/recorder/total?label=Downloads&color=ff3b30)](https://github.com/Dimonchikk/recorder/releases)
+![Windows](https://img.shields.io/badge/Windows-10%2F11-0078d4?logo=windows)
+![.NET Framework](https://img.shields.io/badge/.NET%20Framework-4.x-512bd4?logo=dotnet)
+![C#](https://img.shields.io/badge/C%23-5-239120)
+![Size](https://img.shields.io/badge/exe-~50%20KB-555)
+
+### [⬇️ Завантажити останній реліз](https://github.com/Dimonchikk/recorder/releases/latest) · [Як користуватися](#-як-користуватися) · [Збирання](#-збирання-й-реліз) · [Сайт](https://dimonchikk.github.io/recorder/) · [Зміни](CHANGES.md)
+
+</div>
+
+---
+
+## ✨ Можливості
+
+| | |
+|---|---|
+| 🖱️ **Кліки з координатами** | ліва, права й середня кнопка; точні координати навіть із масштабом екрана 125–150% |
+| 📸 **Скрін на кожен клік** | знімок усіх моніторів у PNG у момент кліку |
+| 🪟 **Назва вікна** | для кожної події — заголовок активного вікна, видно, в якій програмі був клік |
+| ⌨️ **Без клавіатури** | натиснуті клавіші не записуються взагалі |
+| 👁️ **Завжди видно** | запис стартує тільки після кнопки «Почати запис», поки він іде — іконка в треї |
+| 🔄 **Перевірка оновлень** | якщо на GitHub є новіша версія, у вікні й у меню треї з'являється «Доступне оновлення» |
+| 🚀 **Автозапуск** | вмикається сам при першому запуску; якщо exe перемістили — тихо пропускається |
+| 🗑️ **Видалення в один клік** | прибирає exe й автозапуск, записи зі скрінами залишаються |
+
+## 🚀 Як користуватися
+
+1. **Завантаж** `Recorder.exe` з [останнього релізу](https://github.com/Dimonchikk/recorder/releases/latest) і поклади в постійну папку, наприклад `Документи\Recorder`.
+2. **Запусти** один раз — увімкнеться автозапуск і відкриється вікно «Запис дій».
+3. **«Почати запис»** — вікно сховається, у треї (стрілочка біля годинника) з'явиться іконка.
+4. **Зупинити:** правий клік по іконці → «Зупинити запис», подвійний клік по іконці або <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Q</kbd>.
+
+> [!TIP]
+> Windows SmartScreen може показати «Невідомий видавець» — це тому, що exe без цифрового підпису.
+> Натисни **Докладніше → Однаково запустити**.
 
 Друга копія не запуститься, якщо рекордер уже працює.
 
-## Що пише
-Тільки кліки (ліва/права/середня кнопка + координати), назву активного вікна і скрін екрана на кожен клік.
-Клавіатура **не** записується.
+## 📂 Що виходить на виході
 
-Дані — поруч із exe, у папці `record_ДАТА_ЧАС\`:
-- `events.jsonl` — по рядку JSON на подію (`session_start`, `click`, `session_end`)
-- `screenshots\` — PNG-скріни
+Кожен запис — окрема папка `record_ДАТА_ЧАС\` поруч із програмою:
 
-## Зупинка
-- правий клік по іконці в треї → «Зупинити запис»
-- або подвійний клік по іконці
-- або `Ctrl + Alt + Q`
+```
+record_20261209_181500\
+├── events.jsonl        ← по рядку JSON на подію
+└── screenshots\
+    ├── 181503_384_click.png
+    └── ...
+```
 
-## Видалити програму
-- у стартовому вікні — посилання «Видалити програму» (зліва внизу)
-- або під час запису: правий клік по іконці в треї → «Видалити програму»
+```json
+{"type":"session_start","session":"20261209_181500","t":"2026-12-09T18:15:00.12+02:00","window":"Запис дій"}
+{"type":"click","button":"left","x":812,"y":447,"shot":"181503_384_click.png","t":"2026-12-09T18:15:03.38+02:00","window":"Нова вкладка - Google Chrome"}
+{"type":"session_end","t":"2026-12-09T18:21:40.00+02:00","window":"…"}
+```
+
+## 🗑️ Видалення
+
+- у стартовому вікні — посилання **«Видалити програму»** (зліва внизу);
+- або під час запису: правий клік по іконці в треї → **«Видалити програму»**.
 
 Видаляється лише `Recorder.exe` і автозапуск. Папки `record_…` зі скрінами залишаються.
+Вимкнути **тільки** автозапуск: <kbd>Win</kbd>+<kbd>R</kbd> → `shell:startup` → видали `recorder_autostart.vbs`.
 
-## Вимкнути лише автозапуск
-`Win+R` → `shell:startup` → видали `recorder_autostart.vbs`
+## 🛠️ Збирання й реліз
 
-## Збірка й реліз
-- Кожен push у `main` збирає exe (Actions → артефакт `Recorder`).
-- Новий реліз: підніми `VERSION` у `src/Recorder.cs`, додай розділ у `CHANGES.md`, потім
-  Actions → **Build & Draft Release** → **Run workflow** → версія (напр. `1.2.0`).
-  Workflow перевірить версію, збере exe і створить **чернетку** релізу — лишається натиснути **Publish release**.
-- Після публікації `telegram.yml` шле пост у Telegram (секрети `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`; без них крок пропускається).
-- Локально на Windows: `build.bat` → `dist\Recorder.exe`.
+**Локально на Windows** — нічого ставити не треба, компілятор є в .NET Framework:
 
-Код: `src/Recorder.cs`. Стара версія на PowerShell лежить у `powershell/`.
+```bat
+build.bat
+```
+→ `dist\Recorder.exe`
+
+**GitHub Actions:**
+
+- кожен push у `main` збирає exe (Actions → артефакт `Recorder`);
+- новий реліз:
+  1. підніми `VERSION` у [`src/Recorder.cs`](src/Recorder.cs) і додай розділ у [`CHANGES.md`](CHANGES.md);
+  2. Actions → **Build & Draft Release** → **Run workflow** → версія (напр. `1.2.0`);
+  3. workflow перевірить версію, збере exe й створить **чернетку** релізу — натисни **Publish release**;
+- після публікації [`telegram.yml`](.github/workflows/telegram.yml) шле пост у Telegram
+  (секрети `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`; без них крок пропускається).
+
+## 📁 Структура
+
+```
+src/Recorder.cs          код програми
+assets/recorder.ico      іконка (вшивається в exe)
+docs/                    сайт (GitHub Pages)
+build.bat                локальна збірка
+CHANGES.md               історія змін
+powershell/              стара версія на PowerShell
+```
+
+<div align="center">
+<sub>Зроблено для автоматизації рутини · <a href="https://dimonchikk.github.io/recorder/">dimonchikk.github.io/recorder</a></sub>
+</div>

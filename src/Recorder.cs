@@ -10,6 +10,8 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
+using System.Net;
+using System.Text.RegularExpressions;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -18,8 +20,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Recorder")]
 [assembly: AssemblyProduct("RPA Recorder")]
-[assembly: AssemblyVersion("1.0.1.0")]
-[assembly: AssemblyFileVersion("1.0.1.0")]
+[assembly: AssemblyVersion(RecorderApp.VERSION)]
+[assembly: AssemblyFileVersion(RecorderApp.VERSION)]
 
 static class Win
 {
@@ -35,6 +37,9 @@ static class Win
 
 class RecorderApp
 {
+    public const string VERSION = "1.1.0";
+    const string Repo = "Dimonchikk/recorder";
+
     static readonly int[] MouseVks = { 0x01, 0x02, 0x04 };
     static readonly Dictionary<int, string> MouseNames = new Dictionary<int, string> {
         { 0x01, "left" }, { 0x02, "right" }, { 0x04, "middle" } };
@@ -44,6 +49,10 @@ class RecorderApp
     string shots;
     Form form;
     NotifyIcon notify;
+    Icon appIcon;
+    LinkLabel updateLink;
+    string updateUrl;
+    string updateVersion;
     System.Windows.Forms.Timer timer;
     System.Windows.Forms.Timer showTimer;
     int showCount;
@@ -83,7 +92,11 @@ class RecorderApp
         // невелика пауза, щоб при вмиканні Windows робочий стіл встиг завантажитись
         if (atBoot) Thread.Sleep(3000);
 
+        try { appIcon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+        if (appIcon == null) appIcon = SystemIcons.Application;
+
         BuildForm();
+        CheckForUpdates();
         Application.Run(form);
     }
 
@@ -114,7 +127,8 @@ class RecorderApp
     void BuildForm()
     {
         form = new Form();
-        form.Text = "Запис дій";
+        form.Text = "Запис дій  v" + VERSION;
+        form.Icon = appIcon;
         form.ClientSize = new Size(424, 215);
         form.StartPosition = FormStartPosition.CenterScreen;
         form.FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -149,6 +163,14 @@ class RecorderApp
         uninstall.LinkClicked += (s, e) => Uninstall();
         form.Controls.Add(uninstall);
 
+        updateLink = new LinkLabel();
+        updateLink.AutoSize = true;
+        updateLink.Visible = false;
+        updateLink.LinkColor = Color.FromArgb(214, 110, 0);
+        updateLink.Location = new Point(220, 190);
+        updateLink.LinkClicked += (s, e) => OpenUpdate();
+        form.Controls.Add(updateLink);
+
         // примусово виводити вікно наперед кілька разів (для старту Windows)
         showTimer = new System.Windows.Forms.Timer();
         showTimer.Interval = 400;
@@ -175,10 +197,12 @@ class RecorderApp
         log = Path.Combine(root, "events.jsonl");
 
         notify = new NotifyIcon();
-        notify.Icon = SystemIcons.Application;
+        notify.Icon = appIcon;
         notify.Text = "Запис дій іде (кліки + скріни)";
         var menu = new ContextMenuStrip();
         menu.Items.Add("Зупинити запис", null, (s, e) => StopRec());
+        if (updateUrl != null)
+            menu.Items.Add("Доступне оновлення v" + updateVersion, null, (s, e) => OpenUpdate());
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Видалити програму", null, (s, e) => Uninstall());
         notify.ContextMenuStrip = menu;
@@ -228,6 +252,57 @@ class RecorderApp
         if (log != null) WriteEvent(new List<KeyValuePair<string, object>> { Kv("type", "session_end") });
         if (notify != null) { notify.Visible = false; notify.Dispose(); }
         form.Close();
+    }
+
+    // Перевірка оновлень: останній реліз на GitHub (у фоні, помилки ігноруються)
+    void CheckForUpdates()
+    {
+        var t = new Thread(() =>
+        {
+            try
+            {
+                ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072; // TLS 1.2
+                using (var wc = new WebClient())
+                {
+                    wc.Headers[HttpRequestHeader.UserAgent] = "RPA-Recorder/" + VERSION;
+                    wc.Encoding = Encoding.UTF8;
+                    string json = wc.DownloadString("https://api.github.com/repos/" + Repo + "/releases/latest");
+                    var tag = Regex.Match(json, "\"tag_name\"\\s*:\\s*\"v?([^\"]+)\"");
+                    var url = Regex.Match(json, "\"html_url\"\\s*:\\s*\"(https://github.com/[^\"]+/releases/tag/[^\"]+)\"");
+                    if (!tag.Success) return;
+                    string latest = tag.Groups[1].Value;
+                    if (!IsNewer(latest, VERSION)) return;
+                    string link = url.Success ? url.Groups[1].Value : "https://github.com/" + Repo + "/releases/latest";
+                    form.BeginInvoke((Action)(() => ShowUpdate(latest, link)));
+                }
+            }
+            catch { }
+        });
+        t.IsBackground = true;
+        t.Start();
+    }
+
+    static bool IsNewer(string latest, string current)
+    {
+        Version a, b;
+        if (!Version.TryParse(latest, out a) || !Version.TryParse(current, out b)) return false;
+        return a > b;
+    }
+
+    void ShowUpdate(string version, string url)
+    {
+        updateVersion = version;
+        updateUrl = url;
+        updateLink.Text = "Доступне оновлення v" + version;
+        updateLink.Visible = true;
+        if (notify != null && notify.ContextMenuStrip != null)
+            notify.ContextMenuStrip.Items.Insert(1, new ToolStripMenuItem("Доступне оновлення v" + version, null, (s, e) => OpenUpdate()));
+    }
+
+    void OpenUpdate()
+    {
+        if (updateUrl == null) return;
+        try { Process.Start(updateUrl); } catch { }
     }
 
     // Видаляє лише програму (exe + автозапуск). Папки record_... зі скрінами залишаються.
